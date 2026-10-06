@@ -178,6 +178,8 @@ export const HELPER_CACHE_DIR = IS_WINDOWS
   : join(homedir(), "Library", "Caches", "logos-mcp");
 export const WINDOW_HELPER_BIN = join(HELPER_CACHE_DIR, "logos-window-helper");
 export const WINDOW_HELPER_SRC = join(HELPER_CACHE_DIR, "logos-window-helper.m");
+export const SCROLL_HELPER_BIN = join(HELPER_CACHE_DIR, "logos-scroll-helper");
+export const SCROLL_HELPER_SRC = join(HELPER_CACHE_DIR, "logos-scroll-helper.m");
 export const WINDOWS_CAPTURE_HELPER = join(HELPER_CACHE_DIR, "capture-logos-window.ps1");
 export const DISPATCH_HELPER = join(HELPER_CACHE_DIR, "dispatch-logos-url.ps1");
 export const SCREENSHOT_TEMP_DIR = HELPER_CACHE_DIR;

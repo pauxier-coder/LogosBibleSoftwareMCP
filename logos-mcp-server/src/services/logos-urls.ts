@@ -32,10 +32,34 @@ export function buildPassageUrl(reference: string, bibleResourceId?: string): st
  * @returns The Logos URL.
  * @throws When the reference cannot be parsed.
  */
-export function buildResourceUrl(resourceId: string, reference?: string): string {
+export function buildResourceUrl(resourceId: string, reference?: string, headword?: string): string {
   let url = `logosres:${encodeURIComponent(resourceId)}`;
-  if (reference) url += `;ref=bible.${toLogosUrlRef(reference)}`;
+  if (headword && headword.trim()) {
+    url += `;hw=${encodeURIComponent(headword.trim().normalize("NFC"))}`;
+  } else if (reference) {
+    const ln = louwNidaRef(reference);
+    url += ln ? `;ref=${ln}` : `;ref=bible.${toLogosUrlRef(reference)}`;
+  }
   return url;
+}
+
+/** Alias kept for the local lexicon-navigation tests. */
+export const resourceUrl = buildResourceUrl;
+
+const LN_REF = /^(?:LN\s*|LouwNida\.)?(\d{1,2}\.\d{1,3}[a-z]?)$/i;
+
+/**
+ * Turns a Louw-Nida entry number ("33.117", "LN 33.117") into the
+ * `LouwNida.33.117` reference Logos expects. Returns null for anything else.
+ */
+export function louwNidaRef(reference: string): string | null {
+  const m = reference.trim().match(LN_REF);
+  return m ? `LouwNida.${m[1]}` : null;
+}
+
+/** True when the term contains Greek or Hebrew script. */
+export function isBiblicalScript(term: string): boolean {
+  return lemmaLanguage(term) !== "en";
 }
 
 /**

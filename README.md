@@ -144,6 +144,7 @@ Tools for accessing your notes, highlights, favorites, and reading progress
 |------|-------------|
 | `get_user_notes` | Reads your study notes from Logos |
 | `get_user_highlights` | Reads your highlights and visual markup |
+| `get_highlight_index` | Lists highlighted resources, or one resource's highlight positions in reading order (no text) |
 | `get_clippings` | Reads your saved clippings (excerpt text you clipped from resources) |
 | `get_favorites` | Lists your saved favorites/bookmarks |
 | `get_reading_progress` | Shows your reading plan status |

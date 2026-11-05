@@ -52,6 +52,26 @@ export interface LogosCommandResult {
 
 // ─── SQLite / User Data Types ────────────────────────────────────────────────
 
+/** A resource the user has highlighted in, for the highlight index. */
+export interface HighlightedResource {
+  resourceId: string;
+  /** Null when the catalog is unavailable. */
+  resourceTitle: string | null;
+  /** Most recent CreatedDate among the resource's highlights. */
+  lastHighlighted: string | null;
+}
+
+/** One highlight's position in a resource. Carries no text: Logos does not store it here. */
+export interface HighlightIndexEntry {
+  /** Character offset into the resource; null when anchored by Bible reference alone. */
+  offset: number | null;
+  length: number | null;
+  styleName: string;
+  created: string | null;
+  /** Human-readable Bible reference, when Logos resolved one. */
+  anchorReference: string | null;
+}
+
 export interface HighlightResult {
   resourceId: string;
   textRange: string;

@@ -10,6 +10,8 @@ import type {
   ParsedReference,
   ClippingResult,
   HighlightResult,
+  HighlightedResource,
+  HighlightIndexEntry,
   FavoriteResult,
   WorkflowTemplate,
   WorkflowInstance,

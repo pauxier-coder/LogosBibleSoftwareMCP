@@ -8,6 +8,8 @@ import { parseReference, resolveBookName } from "./reference-parser.js";
 import type {
   ClippingResult,
   HighlightResult,
+  HighlightedResource,
+  HighlightIndexEntry,
   FavoriteResult,
   WorkflowTemplate,
   WorkflowInstance,

@@ -72,7 +72,7 @@ BIBLIA_API_KEY=your_api_key_here
 claude
 ```
 
-Once Claude Code starts, type `/mcp` to check that the "logos" server appears with 32 tools.
+Once Claude Code starts, type `/mcp` to check that the "logos" server appears with 34 tools.
 
 ## Using with Claude Desktop or Cowork
 
@@ -118,6 +118,7 @@ Tools that open things in the Logos desktop app
 | `open_guide` | Opens a Passage Guide or Exegetical Guide for a passage, or a Topic Guide for a topic, and confirms it opened |
 | `get_logos_state` | Checks whether Logos is running and lists its open window titles (macOS and Windows) |
 | `capture_panel_screenshot` | Navigates Logos and captures the window as an image for AI vision (macOS and Windows) |
+| `scroll_panel` | Scrolls one Logos panel (left/center/right) and returns a screenshot (macOS; needs Accessibility) |
 | `read_panel_text` | macOS only: reads the text of the open resource panel by selecting and copying it |
 | `read_resource_at` | macOS only: opens a resource at a passage and returns its text in one step |
 
@@ -151,6 +152,7 @@ Tools for accessing your notes, highlights, favorites, reading plans and history
 |------|-------------|
 | `get_user_notes` | Reads your study notes from Logos |
 | `get_user_highlights` | Reads your highlights: style, resource, the passage covered, and date |
+| `get_highlight_index` | Lists highlighted resources, or one resource's highlight positions in reading order (no text) |
 | `get_clippings` | Reads your saved clippings (excerpt text you clipped from resources) |
 | `get_favorites` | Lists your saved favorites/bookmarks |
 | `get_reading_progress` | Shows your reading plans: sessions read, next reading, days behind schedule |
@@ -207,14 +209,14 @@ LogosBibleSoftwareMCP/
 ├── .claude/
 │   └── agents/
 │       ├── socratic-bible-study.md    # Socratic agent definition
-│       └── tool-tester.md            # QA agent for testing all 32 tools
+│       └── tool-tester.md            # QA agent for testing all 34 tools
 ├── .mcp.json                          # MCP server config (you create this)
 ├── .env                               # API key (you create this)
 ├── logos-mcp-server/
 │   ├── package.json
 │   ├── tsconfig.json
 │   ├── src/
-│   │   ├── index.ts                   # MCP server entry point (32 tools)
+│   │   ├── index.ts                   # MCP server entry point (34 tools)
 │   │   ├── cli.ts                     # Diagnose CLI entry point
 │   │   ├── config.ts                  # Paths, API config, constants
 │   │   ├── types.ts                   # Shared TypeScript types

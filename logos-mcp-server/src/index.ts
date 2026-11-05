@@ -54,6 +54,8 @@ import {
   getWorkflowInstances,
   getReadingProgress,
   getUserNotes,
+  getHighlightedResources,
+  getHighlightIndex,
 } from "./services/sqlite-reader.js";
 import { searchCatalog, getResourceTypeSummary, typeLabel, getPreferredBibleResourceId, findPassageResources } from "./services/catalog-reader.js";
 import { captureLogosPanel, getLogosWindowTitles, scrollLogosPanel } from "./services/screenshot-capture.js";
@@ -446,6 +448,36 @@ async function main() {
         return `- **${h.styleName}** — ${title}${ref}${date}`;
       });
       return text(`Found ${highlights.length} highlights:\n\n${lines.join("\n")}`);
+    }
+  );
+
+  // ── get_highlight_index ──────────────────────────────────────────────────
+  server.tool(
+    "get_highlight_index",
+    "Index of the user's Logos highlights. Without resource_id, lists the resources holding highlights, most recently highlighted first. With resource_id, lists that resource's highlights in reading order with character offset, style, date created, and Bible reference where Logos resolved one. Read-only. Returns positions only: Logos does not store highlighted text here, so never present this output as the text of a highlight.",
+    {
+      resource_id: z.string().optional().describe("Resource ID, e.g. 'LLS:DISCPLNGRACE'. Omit to list resources."),
+      title: z.string().optional().describe("When listing resources, filter by title (partial match)"),
+    },
+    async ({ resource_id, title }) => {
+      if (resource_id) {
+        const entries = getHighlightIndex(resource_id);
+        if (entries.length === 0) return text(`No highlights found in ${resource_id}.`);
+        const lines = entries.map((e) => {
+          const at = e.offset !== null ? `offset ${e.offset}, length ${e.length}` : "no offset";
+          const ref = e.anchorReference ? `**${e.anchorReference}**, ` : "";
+          return `- ${ref}${at}, ${e.styleName}, created ${e.created ?? "unknown"}`;
+        });
+        return text(`Highlights in ${resource_id}, reading order (positions only, no text):\n\n${lines.join("\n")}`);
+      }
+      const resources = getHighlightedResources(title);
+      if (resources.length === 0) {
+        return text(title ? `No highlighted resource title matched '${title}'.` : "No highlights found.");
+      }
+      const lines = resources.map(
+        (r) => `- ${r.resourceTitle ?? "(title unavailable)"} [${r.resourceId}], last highlighted ${r.lastHighlighted ?? "unknown"}`
+      );
+      return text(`Resources holding highlights:\n\n${lines.join("\n")}`);
     }
   );
 

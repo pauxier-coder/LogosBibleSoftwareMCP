@@ -248,6 +248,115 @@ function withResourceTitles(results: HighlightResult[]): HighlightResult[] {
   }));
 }
 
+// ─── Highlight Index ─────────────────────────────────────────────────────────
+
+/** The resources holding highlights, most recently highlighted first. */
+export function getHighlightedResources(titleContains?: string): HighlightedResource[] {
+  const db = openDb(DB_PATHS.notes);
+  let rows: Array<{ ResourceId: string; LastHighlighted: string | null }>;
+  try {
+    rows = db
+      .prepare(`
+        SELECT r.ResourceId, MAX(n.CreatedDate) AS LastHighlighted
+        FROM Notes n
+        JOIN ResourceIds r ON n.AnchorResourceIdId = r.ResourceIdId
+        WHERE n.Kind = 1 AND n.IsDeleted = 0 AND n.IsTrashed = 0
+        GROUP BY r.ResourceId
+        ORDER BY LastHighlighted DESC
+      `)
+      .all() as Array<{ ResourceId: string; LastHighlighted: string | null }>;
+  } finally {
+    db.close();
+  }
+
+  const titles = getResourceTitles(rows.map((r) => r.ResourceId));
+  const resources = rows.map((r) => ({
+    resourceId: r.ResourceId,
+    resourceTitle: titles.get(r.ResourceId) ?? null,
+    lastHighlighted: r.LastHighlighted,
+  }));
+  if (!titleContains) return resources;
+  const needle = titleContains.toLowerCase();
+  return resources.filter((r) => r.resourceTitle?.toLowerCase().includes(needle));
+}
+
+/** One resource's highlights in reading order. Reference-only anchors sort last, by creation. */
+export function getHighlightIndex(resourceId: string): HighlightIndexEntry[] {
+  const db = openDb(DB_PATHS.notes);
+  try {
+    const facet = facetReferencesAvailable(db)
+      ? `(SELECT f.Reference FROM NoteAnchorFacetReferences f
+           WHERE f.NoteId = n.NoteId ORDER BY f.AnchorIndex LIMIT 1)`
+      : "NULL";
+    const rows = db
+      .prepare(`
+        SELECT n.AnchorsJson, s.Name AS StyleName, n.CreatedDate, ${facet} AS FacetReference
+        FROM Notes n
+        LEFT JOIN NoteStyles s ON n.NoteStyleId = s.NoteStyleId
+        JOIN ResourceIds r ON n.AnchorResourceIdId = r.ResourceIdId
+        WHERE n.Kind = 1 AND n.IsDeleted = 0 AND n.IsTrashed = 0 AND r.ResourceId = ?
+      `)
+      .all(resourceId) as Array<{
+      AnchorsJson: string | null;
+      StyleName: string | null;
+      CreatedDate: string | null;
+      FacetReference: string | null;
+    }>;
+
+    return sortIntoReadingOrder(
+      rows.map((r) => {
+        const range = parseAnchorTextRange(r.AnchorsJson);
+        return {
+          offset: range?.offset ?? null,
+          length: range?.length ?? null,
+          styleName: r.StyleName ?? "",
+          created: r.CreatedDate,
+          anchorReference:
+            (r.FacetReference ? bibleRawToHuman(r.FacetReference) : null) ??
+            parseAnchorReference(r.AnchorsJson),
+        };
+      })
+    );
+  } finally {
+    db.close();
+  }
+}
+
+export function sortIntoReadingOrder(entries: HighlightIndexEntry[]): HighlightIndexEntry[] {
+  return [...entries].sort((a, b) => {
+    if (a.offset !== null && b.offset !== null) return a.offset - b.offset;
+    if (a.offset !== null) return -1;
+    if (b.offset !== null) return 1;
+    return (a.created ?? "").localeCompare(b.created ?? "");
+  });
+}
+
+/**
+ * Reads the first textRange anchor from AnchorsJson. Returns null when the JSON
+ * is missing/malformed or the highlight is anchored by reference only. Never throws.
+ */
+export function parseAnchorTextRange(
+  anchorsJson: string | null
+): { offset: number; length: number } | null {
+  if (!anchorsJson) return null;
+  let anchors: unknown;
+  try {
+    anchors = JSON.parse(anchorsJson);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(anchors)) return null;
+
+  for (const anchor of anchors) {
+    if (typeof anchor !== "object" || anchor === null) continue;
+    const range = (anchor as Record<string, unknown>).textRange;
+    if (typeof range !== "object" || range === null) continue;
+    const { offset, length } = range as Record<string, unknown>;
+    if (typeof offset === "number" && typeof length === "number") return { offset, length };
+  }
+  return null;
+}
+
 // ─── Favorites ───────────────────────────────────────────────────────────────
 
 export function getFavorites(limit?: number): FavoriteResult[] {

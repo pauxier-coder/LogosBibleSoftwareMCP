@@ -314,7 +314,7 @@ export function getHighlightIndex(resourceId: string): HighlightIndexEntry[] {
           styleName: r.StyleName ?? "",
           created: r.CreatedDate,
           anchorReference:
-            (r.FacetReference ? bibleRawToHuman(r.FacetReference) : null) ??
+            (r.FacetReference ? logosRawToHuman(r.FacetReference) : null) ??
             parseAnchorReference(r.AnchorsJson),
         };
       })

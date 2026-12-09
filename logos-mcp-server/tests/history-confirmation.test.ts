@@ -455,3 +455,41 @@ describe("history confirmation and Unicode forms", () => {
     expect(studyData.snapshotHistory(target)?.alreadyShowing?.id).toBe("w1");
   });
 });
+
+// A lexicon opened by headword records Headword and HeadwordLanguage before
+// Id in the bookmark (Logos Max, 2026-12-09).
+describe("history confirmation for a lexicon opened by headword", () => {
+  let dirs: FixtureDirs;
+  let studyData: StudyData;
+  let historyPath: string;
+  const bdag = (headword: string): HistoryTarget => ({ kind: "resource", resourceId: "LLS:46.30.18", headword });
+  const bookmark = (headword: string) => `Resource|Headword=${headword}|HeadwordLanguage=el|Id=LLS:46.30.18|Milestone=x`;
+
+  beforeAll(async () => {
+    ({ dirs, historyPath } = historyFixture(
+      `INSERT INTO History (Id, Title, Subtitle, LastVisited, Bookmark) VALUES
+         ('b1', 'BDAG', 'ἀναστροφή', '2026-10-15T06:50:00Z', '${bookmark("ἀναστροφή")}'),
+         ('l1', 'LN', 'ἡσυχάζω', '2026-10-15T06:55:00Z', 'Resource|Headword=ἡσυχάζω|HeadwordLanguage=el|Id=LLS:46.30.4');`
+    ));
+    useFixtureDirs(dirs);
+    studyData = await import("../src/services/study-data.js");
+  });
+  afterAll(() => cleanupFixtureDirs(dirs));
+
+  it("finds the resource's headword rows, not another lexicon's", () => {
+    expect(studyData.snapshotHistory(bdag("ἡσυχάζω"))?.ids).toEqual(new Set(["b1"]));
+  });
+
+  it("confirms a new headword row", async () => {
+    const target = bdag("ἡσυχάζω");
+    const before = studyData.snapshotHistory(target);
+    setTimeout(() => addRow(historyPath, "b2", "BDAG", "ἡσυχάζω", bookmark("ἡσυχάζω")), 50);
+    const r = await studyData.waitForHistoryVisit(target, before, { timeoutMs: 3000, intervalMs: 20 });
+    expect(r.status === "confirmed" && r.visit.id).toBe("b2");
+  });
+
+  it("reports the headword Logos is already showing, and only that headword", () => {
+    expect(studyData.snapshotHistory(bdag("ἡσυχάζω"))?.alreadyShowing?.id).toBe("b2");
+    expect(studyData.snapshotHistory(bdag("ἀναστροφή"))?.alreadyShowing).toBeNull();
+  });
+});

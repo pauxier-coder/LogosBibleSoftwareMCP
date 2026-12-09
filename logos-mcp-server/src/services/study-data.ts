@@ -517,6 +517,8 @@ function matchesIdentity(b: Bookmark, target: HistoryTarget): boolean {
 function matchesLocation(b: Bookmark, target: HistoryTarget): boolean {
   switch (target.kind) {
     case "resource":
+      // A lexicon opened by headword records Headword=<lemma>, no Reference.
+      if (target.headword !== undefined) return storedEquals(b.values.get("Headword"), target.headword);
       return !target.reference || startsAt(b.values.get("Reference"), target.reference);
     case "guide": {
       const key = b.values.get("Key");
@@ -548,16 +550,25 @@ function readTargetRows(target: HistoryTarget): HistoryRow[] | null {
   const db = openIfPresent(DB_PATHS.history, "History");
   if (!db) return null;
   try {
-    // Narrow by the bookmark's leading text; matchesIdentity decides.
-    const head =
-      target.kind === "resource" && target.resourceId !== undefined
-        ? `Resource|Id=${target.resourceId}`
-        : BOOKMARK_KIND[target.kind];
-    const rows = db.prepare(`
-      SELECT Id, Title, Subtitle, LastVisited, Bookmark FROM History
-      WHERE IsDeleted = 0 AND (Bookmark LIKE ? ESCAPE '\\' OR Bookmark = ?)
-      ORDER BY rowid
-    `).all(`${escapeLike(head)}|%`, head) as HistoryRow[];
+    // Narrow by the bookmark's text; matchesIdentity decides. Id is not
+    // always the first field: a lexicon opened by headword records
+    // Resource|Headword=…|HeadwordLanguage=…|Id=….
+    const head = BOOKMARK_KIND[target.kind];
+    const id = target.kind === "resource" ? target.resourceId : undefined;
+    const rows = (
+      id !== undefined
+        ? db.prepare(`
+            SELECT Id, Title, Subtitle, LastVisited, Bookmark FROM History
+            WHERE IsDeleted = 0 AND Bookmark LIKE ? ESCAPE '\\'
+              AND (Bookmark LIKE ? ESCAPE '\\' OR Bookmark LIKE ? ESCAPE '\\')
+            ORDER BY rowid
+          `).all(`${escapeLike(head)}|%`, `%|Id=${escapeLike(id)}|%`, `%|Id=${escapeLike(id)}`)
+        : db.prepare(`
+            SELECT Id, Title, Subtitle, LastVisited, Bookmark FROM History
+            WHERE IsDeleted = 0 AND (Bookmark LIKE ? ESCAPE '\\' OR Bookmark = ?)
+            ORDER BY rowid
+          `).all(`${escapeLike(head)}|%`, head)
+    ) as HistoryRow[];
     return rows.filter((r) => matchesIdentity(splitBookmark(r.Bookmark), target));
   } finally {
     db.close();

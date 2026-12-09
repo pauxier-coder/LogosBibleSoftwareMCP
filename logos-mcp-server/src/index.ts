@@ -717,7 +717,10 @@ async function main() {
     },
     async ({ resource_id, reference, headword }) => {
       if (!(await isLogosRunning())) return text(LOGOS_NOT_RUNNING);
-      const target: HistoryTarget = { kind: "resource", resourceId: resource_id, reference };
+      // A headword takes precedence over reference in the link, so it is the location to confirm.
+      const target: HistoryTarget = headword
+        ? { kind: "resource", resourceId: resource_id, headword }
+        : { kind: "resource", resourceId: resource_id, reference };
       const opened = await openAndConfirm(target, () => buildResourceUrl(resource_id, reference, headword));
       if (!opened.success) return err(`Failed to open resource: ${opened.error}`);
       const what = `resource \`${resource_id}\`${headword ? ` headword ${headword}` : reference ? ` at ${reference}` : ""}`;

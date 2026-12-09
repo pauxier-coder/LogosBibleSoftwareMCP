@@ -261,35 +261,33 @@ export function getHighlightedResources(titleContains?: string): HighlightedReso
 export function getHighlightIndex(resourceId: string): HighlightIndexEntry[] {
   const db = openDb(DB_PATHS.notes);
   try {
-    const facet = facetReferencesAvailable(db)
-      ? `(SELECT f.Reference FROM NoteAnchorFacetReferences f
-           WHERE f.NoteId = n.NoteId ORDER BY f.AnchorIndex LIMIT 1)`
-      : "NULL";
     const rows = db
       .prepare(`
-        SELECT n.AnchorsJson, s.Name AS StyleName, n.CreatedDate, ${facet} AS FacetReference
+        SELECT n.NoteId, n.AnchorsJson, s.Name AS StyleName, n.CreatedDate
         FROM Notes n
         LEFT JOIN NoteStyles s ON n.NoteStyleId = s.NoteStyleId
         JOIN ResourceIds r ON n.AnchorResourceIdId = r.ResourceIdId
         WHERE n.Kind = 1 AND n.IsDeleted = 0 AND n.IsTrashed = 0 AND r.ResourceId = ?
       `)
       .all(resourceId) as Array<{
+      NoteId: number;
       AnchorsJson: string | null;
       StyleName: string | null;
       CreatedDate: string | null;
-      FacetReference: string | null;
     }>;
+    const facetRefs = getFacetReferences(db, rows.map((r) => r.NoteId));
 
     return sortIntoReadingOrder(
       rows.map((r) => {
         const range = parseAnchorTextRange(r.AnchorsJson);
+        const facetRef = facetRefs.get(r.NoteId)?.[0];
         return {
           offset: range?.offset ?? null,
           length: range?.length ?? null,
           styleName: r.StyleName ?? "",
           created: r.CreatedDate,
           anchorReference:
-            (r.FacetReference ? logosRawToHuman(r.FacetReference) : null) ??
+            (facetRef ? logosRawToHuman(facetRef) : null) ??
             parseAnchorReference(r.AnchorsJson),
         };
       })
